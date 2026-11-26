@@ -3,9 +3,7 @@
 #include <Animation/Tween.h>
 
 void SoundPlayer::_Update(float dt) {
-	if (_sound) {
-		CoreBackend::Sound::SetVolume(_sound->GetHandle(), _volume);
-	}
+
 }
 
 void SoundPlayer::_Release() {
@@ -79,4 +77,29 @@ void SoundPlayer::Stop() {
 	if (_sound) {
 		_sound->Stop();
 	}
+}
+
+void SoundPlayer::FadeAndStop(float duration) {
+	const int vol = _volume;
+	AnimateVolume(0, duration);
+	CreateTimer(duration+0.1, [this, vol]() {
+		Stop();
+		SetVolume(vol);
+		});
+}
+
+void SoundPlayer::FadeAndPause(float duration) {
+	const int vol = _volume;
+	AnimateVolume(0, duration);
+	CreateTimer(duration+0.1, [this, vol]() {
+		Pause();
+		SetVolume(vol);
+		});
+}
+
+void SoundPlayer::FadeAndPlay(float duration) {
+	const int vol = _volume;
+	SetVolume(0);
+	Play();
+	AnimateVolume(vol, duration);
 }

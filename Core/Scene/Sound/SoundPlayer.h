@@ -24,4 +24,7 @@ public:
 	virtual void Play();
 	virtual void Pause();
 	virtual void Stop();
+	void FadeAndStop(float duration);
+	void FadeAndPause(float duration);
+	void FadeAndPlay(float duration);
 };

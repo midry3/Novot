@@ -15,8 +15,6 @@ protected:
 	mutable Vector2D _rawSizeCache;
 	bool _isNowSetting = false;
 
-	SharedPtr<MouseCollision> _mouseCollision;
-
 	void _Load() override;
 	void _Draw() const override;
 	void _Release() override;
@@ -29,7 +27,6 @@ public:
 	const Vector2D& GetRawSize() const override;
 
 	TextLabel* UpdateDrawScreen();
-	TextLabel* AdjustMouseCollisionArea();
 
 	TextLabel* BeginSetting() {
 		_isNowSetting = true;
@@ -94,14 +91,12 @@ public:
 	TextLabel* SetWidth(int width) {
 		_width = width;
 		UpdateDrawScreen();
-		AdjustMouseCollisionArea();
 		return this;
 	}
 
 	TextLabel* SetHeight(int height) {
 		_height = height;
 		UpdateDrawScreen();
-		AdjustMouseCollisionArea();
 		return this;
 	}
 

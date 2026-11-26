@@ -11,11 +11,11 @@ class _Camera : public Singleton<_Camera> {
 protected:
 	Vector2D _minimums = Vector2D(-9999999, -9999999);
 	Vector2D _maximums = Vector2D(9999999, 9999999);
-	Vector2D _zoom = Vector2D(1, 1);
 	std::weak_ptr<Scene> target;
 public:
 	Signal<Vector2D, Vector2D> ZoomChanged;
 	Vector2D position = Vec2D_0, offset = Vec2D_0;
+	Vector2D zoom = Vector2D(1, 1);
 	void Shake(int num, double intensity);
 	void SetPosition(const Vector2D& position) {
 		this->position = position;
@@ -30,7 +30,7 @@ public:
 		return offset;
 	}
 	Vector2D GetZoom() const {
-		return _zoom;
+		return zoom;
 	}
 	_Camera& SetZoom(const Vector2D& zoom);
 	_Camera& SetZoom(double zoom) {

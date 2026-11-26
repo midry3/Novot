@@ -2,21 +2,21 @@
 #include <PropertyManager.h>
 
 _Camera& _Camera::SetZoom(const Vector2D& zoom) {
-	const Vector2D oldZoom = _zoom;
-	_zoom = zoom;
+	const Vector2D oldZoom = zoom;
+	this->zoom = zoom;
 	ZoomChanged.Emit(oldZoom, zoom);
 	return *this;
 }
 
 Vector2D _Camera::WorldToScreen(const Vector2D& worldPos) const {
 	const Vector2D halfScreen = PropertyManager.GetSettingWindowSize() / 2.0;
-	return (worldPos - GetPoint() - halfScreen) * _zoom + halfScreen;
+	return (worldPos - GetPoint() - halfScreen) * zoom + halfScreen;
 }
 
 Vector2D _Camera::ScreenToWorld(const Vector2D& screenPos) const {
 	const Vector2D halfScreen = PropertyManager.GetSettingWindowSize() / 2.0;
-	const double zx = (_zoom.x == 0.0) ? 1.0 : _zoom.x;
-	const double zy = (_zoom.y == 0.0) ? 1.0 : _zoom.y;
+	const double zx = (zoom.x == 0.0) ? 1.0 : zoom.x;
+	const double zy = (zoom.y == 0.0) ? 1.0 : zoom.y;
 	return Vector2D((screenPos.x - halfScreen.x) / zx, (screenPos.y - halfScreen.y) / zy) + halfScreen + GetPoint();
 }
 
@@ -37,8 +37,8 @@ void _Camera::Shake(int num, double intensity) {
 
 _Camera& _Camera::FitTo(const std::shared_ptr<Scene>& scene) {
 	if (scene) {
-		const double zx = (_zoom.x == 0.0) ? 1.0 : _zoom.x;
-		const double zy = (_zoom.y == 0.0) ? 1.0 : _zoom.y;
+		const double zx = (zoom.x == 0.0) ? 1.0 : zoom.x;
+		const double zy = (zoom.y == 0.0) ? 1.0 : zoom.y;
 		const Vector2D viewSize = Vector2D(
 			PropertyManager.GetSettingWindowSize().x / zx,
 			PropertyManager.GetSettingWindowSize().y / zy

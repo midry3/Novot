@@ -80,20 +80,8 @@ void TextLabel::_Load() {
 	SetFont(DefaultFont);
 	UpdateDrawScreen();
 
-	_mouseCollision = CreateScene<MouseCollision>();
-
-	_mouseCollision->Scrolled += [this](const MouseEvent& event) {
-		if (_height <= 0) return;
-
-		const auto& lim = static_cast<int>(GetRawSize().y);
-		_yScrollOffset = Clamp(_yScrollOffset - static_cast<int>(event.scrollOffset.y * 2), -lim, lim);
-		};
-
-	AdjustMouseCollisionArea();
-
 	TextChanged += [this](const String& newText) {
 		UpdateDrawScreen();
-		AdjustMouseCollisionArea();
 		};
 }
 
@@ -199,16 +187,5 @@ TextLabel* TextLabel::UpdateDrawScreen() {
 	const auto s = GetRawSize();
 	if (s.x <= 0 or s.y <= 0) return this;
 	_screenHandle = CoreBackend::Drawing::CreateDrawScreen(static_cast<int>(s.x), static_cast<int>(s.y));
-	return this;
-}
-
-TextLabel* TextLabel::AdjustMouseCollisionArea() {
-	if (_mouseCollision) {
-		_mouseCollision->ClearVertices();
-		const double& w = Max(_width, static_cast<int>(GetRawSize().x));
-		const double& h = Max(_height, static_cast<int>(GetRawSize().y));
-		_mouseCollision->AddVertices({ {0, 0}, {w, 0}, {w, h}, {0, h} });
-		_mouseCollision->SetPosition({ -w/2, -h/2 });
-	}
 	return this;
 }
