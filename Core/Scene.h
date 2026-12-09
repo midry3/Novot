@@ -142,7 +142,14 @@ public:
 		return this;
 	}
 	[[nodiscard]] double GetYSortPriority() const {
-		return GetDrawPosition().y + _ySortOffset;
+		return GetDrawPosition().y + GetYSortOffset();
+	}
+	[[nodiscard]] int GetYSortOffset() const {
+		const auto& ptr = parent.lock();
+		if (ptr) {
+			return _ySortOffset + ptr->GetYSortOffset();
+		}
+		return _ySortOffset;
 	}
 #ifdef _DEBUG
 	[[nodiscard]] Vector2D GetDrawYSortPoint() const {
@@ -281,11 +288,21 @@ public:
 	[[nodiscard]] std::shared_ptr<PixelShader> GetPixelShader() const {
 		return _pixelShader ? _pixelShader : GetParentPixelShader();
 	}
-	[[nodiscard]] SharedPtr<Scene> GetChild(int index) const;
+
+	template<typename T>
+		requires std::derived_from<T, Scene>
+	[[nodiscard]] std::shared_ptr<T> GetChild(int index) const {
+		if (index < 0 || index >= static_cast<int>(_scenes.size())) {
+			return nullptr;
+		}
+		return std::dynamic_pointer_cast<T>(_scenes[index]);
+	}
+
 	Scene* SetUIMode(bool isUI) {
 		_isUI = isUI;
 		return this;
 	}
+
 	[[nodiscard]] bool IsUIMode() const {
 		const auto& ptr = parent.lock();
 		if (ptr) {
@@ -346,10 +363,15 @@ public:
 		return this;
 	}
 	[[nodiscard]] bool IsYSortEnabled() const {
+		const auto& ptr = parent.lock();
+		if (ptr) {
+			return _ySortEnabled || ptr->IsYSortEnabled();
+		}
 		return _ySortEnabled;
 	}
 	[[nodiscard]] Vector2D GetSize() const;
-	[[nodiscard]] virtual const Vector2D& GetRawSize() const { return Vec2D_0; }
+	[[nodiscard]] const Vector2D& GetRawSize() const;
+	[[nodiscard]] virtual const Vector2D& _GetRawSize() const { return Vec2D_0; }
 	[[nodiscard]] const Vector2D& GetThisSize() const;
 	template <std::derived_from<Scene> T>
 	std::shared_ptr<T> CreateScene() {

@@ -65,6 +65,9 @@ public:
 	double Length() const {
 		return sqrt(x * x + y * y);
 	}
+	double Angle() const {
+		return std::atan2(y, x);
+	}
 	Vector2D Normalized() const {
 		auto length = Length();
 		if (length == 0) return Vector2D(0, 0);

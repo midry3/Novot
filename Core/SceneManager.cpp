@@ -237,7 +237,6 @@ void _SceneManager::EffectDraw() const {
 void _SceneManager::AddDrawTarget(std::shared_ptr<Scene> scene) {
 	if (scene->IsYSortEnabled()) {
 		const double y = scene->GetYSortPriority();
-
 		for (auto it = _ySortDrawTargets.begin(); it != _ySortDrawTargets.end(); ++it) {
 			if (y <= (*it)->GetYSortPriority()) {
 				_ySortDrawTargets.insert(it, scene);

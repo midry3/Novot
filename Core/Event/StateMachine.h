@@ -59,6 +59,9 @@ public:
 			_states[currentState].Entered.Emit();
 		}
 	}
+	bool IsInState(int stateId) const {
+		return currentState == stateId;
+	}
 	State& operator[](int stateId) {
 		if (_states.size() <= stateId) {
 			AddState(stateId);

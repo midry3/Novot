@@ -57,7 +57,7 @@ public:
 	}
 	void AdjustScale();
 	void AdjustSize();
-	const Vector2D& GetRawSize() const override {
+	const Vector2D& _GetRawSize() const override {
 		return _size;
 	}
 };

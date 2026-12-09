@@ -2,16 +2,17 @@
 
 #if defined(_DEBUG) and not defined(_NOVOT_NO_DEBUGGER)
 #include <Singleton.h>
-#include <Windows.h>
-#include <CommCtrl.h>
+#include <cstdint>
+#include <filesystem>
+#include <map>
+#include <mutex>
 #include <string>
 #include <vector>
-#include <map>
-#include <memory>
-#include <thread>
-#include <mutex>
-#include <atomic>
-#include <filesystem>
+#include <format>
+
+struct SDL_Window;
+struct SDL_Renderer;
+union SDL_Event;
 
 namespace fs = std::filesystem;
 
@@ -68,117 +69,64 @@ struct DebuggerCommand {
 
 class Debugger : public Singleton<Debugger> {
 private:
-	std::thread _DebuggerThread;
-	std::atomic<bool> _Running{ true };
-	HANDLE _WindowCreatedEvent = nullptr;
-
 	std::mutex _QueueMutex;
 	std::vector<DebuggerEvent> _EventQueue;
-
 	std::mutex _CommandMutex;
 	std::vector<DebuggerCommand> _CommandQueue;
 
-	HWND _Window = nullptr;
-	HWND _LogEdit = nullptr;
-	HWND _PropertyView = nullptr;
-	HWND _DebugModeCheckBox = nullptr;
-	HWND _CollisionDebugCheckBox = nullptr;
-	HWND _ClearLogButton = nullptr;
-	HWND _FilterStatic = nullptr;
-	HWND _FilterEdit = nullptr;
-	HFONT _UIFont = nullptr;
+	bool _ImGuiInitialized = false;
+	bool _Visible = true;
+	float _UiScale = 1.0f;
+	SDL_Window* _Window = nullptr;
+	SDL_Renderer* _Renderer = nullptr;
+
 	std::map<std::string, std::string> _Properties;
-	bool _NeedsUpdate = false;
-	bool _NeedsLogRefresh = false;
 	std::vector<std::string> _LogLines;
-	std::string _FilterText;
-	RECT _MemoryGraphRect{};
+	char _FilterInput[256]{};
+	char _PropertyNameInput[128]{};
+	char _PropertyValueInput[256]{};
+	std::vector<std::string> _PropertyCandidates;
+	SceneNodeSnapshot _SceneTreeSnapshot;
+	std::vector<AssetSnapshot> _AssetSnapshots;
+
 	std::vector<double> _WorkingSetHistoryMiB;
 	std::vector<double> _PrivateUsageHistoryMiB;
-	DWORD _LastMemorySampleTick = 0;
-	static constexpr DWORD MemorySampleIntervalMs = 250;
-	static constexpr size_t MemoryHistoryLimit = 240;
-
-	// Frame time profiler
-	RECT _FrameTimeGraphRect{};
 	std::vector<double> _UpdateTimeMsHistory;
 	std::vector<double> _DrawTimeMsHistory;
+	std::vector<double> _CpuUsageHistoryPercent;
+	std::uint64_t _LastMemorySampleTick = 0;
+	std::uint64_t _LastProcessKernelTime = 0;
+	std::uint64_t _LastProcessUserTime = 0;
+	std::uint64_t _LastSystemTime = 0;
+	std::uint64_t _LastCpuSampleTick = 0;
+
+	static constexpr std::uint64_t MemorySampleIntervalMs = 250;
+	static constexpr std::uint64_t CpuSampleIntervalMs = 250;
+	static constexpr size_t MemoryHistoryLimit = 240;
 	static constexpr size_t FrameTimeHistoryLimit = 240;
+	static constexpr size_t CpuHistoryLimit = 240;
 
-	// Scene tree
-	HWND _SceneTreeView = nullptr;
-	HWND _RefreshTreeButton = nullptr;
-
-	// Time control
-	HWND _PauseButton = nullptr;
-	HWND _StepFrameButton = nullptr;
-	HWND _TimeScaleCombo = nullptr;
-
-	// Sound & Assets
-	HWND _StopBGMButton = nullptr;
-	HWND _MuteAllButton = nullptr;
-	HWND _AssetList = nullptr; // listbox
-	HWND _ReloadSpriteButton = nullptr;
-	HWND _ReleaseSpriteButton = nullptr;
-
-	// Property editing & binding
-	HWND _PropNameCombo = nullptr;
-	HWND _PropValueEdit = nullptr;
-	HWND _SetPropButton = nullptr;
-	std::vector<std::string> _LastCandidates;
-	std::vector<std::string> _AssetNames;
-
-	static constexpr int DebugModeCheckBoxId = 1001;
-	static constexpr int CollisionDebugCheckBoxId = 1017;
-	static constexpr int ClearLogButtonId = 1002;
-	static constexpr int FilterEditId = 1003;
-	static constexpr int PauseButtonId = 1004;
-	static constexpr int StepFrameButtonId = 1005;
-	static constexpr int TimeScaleComboId = 1006;
-	static constexpr int RefreshTreeButtonId = 1007;
-	static constexpr int SceneTreeViewId = 1008;
-	static constexpr int StopBGMButtonId = 1009;
-	static constexpr int MuteAllButtonId = 1010;
-	static constexpr int AssetListId = 1011;
-	static constexpr int ReloadSpriteButtonId = 1012;
-	static constexpr int ReleaseSpriteButtonId = 1013;
-	static constexpr int PropNameEditId = 1014;
-	static constexpr int PropValueEditId = 1015;
-	static constexpr int SetPropButtonId = 1016;
-
-	static constexpr UINT WM_USER_PROCESS_QUEUE = WM_USER + 101;
-
-	void ThreadMain();
-	void ProcessEvents();
 	void PushEvent(DebuggerEvent ev);
 	void PushCommand(DebuggerCommand cmd);
-
-	// CPU profiler
-	RECT _CpuGraphRect{};
-	std::vector<double> _CpuUsageHistoryPercent;
-	static constexpr size_t CpuHistoryLimit = 240;
-	ULONGLONG _LastProcessKernelTime = 0;
-	ULONGLONG _LastProcessUserTime = 0;
-	ULONGLONG _LastSystemTime = 0;
-	DWORD _LastCpuSampleTick = 0;
-	static constexpr DWORD CpuSampleIntervalMs = 250;
-	int _NumProcessors = 0;
-
-	void RefreshLogView();
-	void RefreshPropertyView();
-	void PopulatePropertyCandidates();
-	void DrawMemoryGraph(HDC hdc) const;
-	void DrawFrameTimeGraph(HDC hdc) const;
-	void DrawCpuGraph(HDC hdc) const;
+	void ProcessEvents();
+	void DrawRuntimeTab();
+	void DrawLogTab();
+	void DrawPropertyTab();
+	void DrawSceneTreeTab();
+	void DrawAssetsTab();
+	void DrawPerformanceTab();
 	void UpdateMemoryStats();
 	void UpdateCpuStats();
-	void PopulateTreeSnapshotItem(HTREEITEM parent, const SceneNodeSnapshot& snapshot, HWND tree);
-	void RefreshAssetsView();
-	void RefreshSoundState();
-	static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
 
 public:
 	friend class Singleton<Debugger>;
+	bool Initialize(SDL_Window* window, SDL_Renderer* renderer);
+	void Shutdown();
+	void ProcessEvent(SDL_Event* event);
+	void Draw();
+	bool WantsKeyboardCapture() const;
+	bool WantsMouseCapture() const;
+
 	void WriteLine(std::string msg);
 	void SetProperty(std::string key, std::string value);
 	void Update();
@@ -186,7 +134,6 @@ public:
 
 	void RecordFrameTime(double updateMs, double drawMs);
 	void RefreshSceneTree();
-	void AdjustUI();
 	void ProcessCommands();
 
 	void BindProperty(const std::string& key, int* target);
@@ -202,6 +149,8 @@ protected:
 };
 
 #define DebuggerWriteLine(msg) Debugger::GetInstance().WriteLine(msg)
+#define DebuggerWriteLineFmt(msg, ...) Debugger::GetInstance().WriteLine(std::format(msg, ##__VA_ARGS__))
+
 #define DebuggerSetProperty(key, value) Debugger::GetInstance().SetProperty(key, value)
 #define DebuggerUpdate() Debugger::GetInstance().Update()
 #define DebuggerBindProperty(key, target) Debugger::GetInstance().BindProperty(key, target)

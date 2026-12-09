@@ -12,7 +12,7 @@ public:
 		_animationTime = time;
 		return this;
 	}
-	const Vector2D& GetRawSize() const override {
+	const Vector2D& _GetRawSize() const override {
 		return Vector2D(_size.x * _actualProgress, _size.y);
 	}
 	[[nodiscard]] double GetProgress() const {

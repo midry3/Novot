@@ -28,12 +28,7 @@ void AnimatedSprite2D::_Update(float dt) {
 }
 
 void AnimatedSprite2D::GetUVRect(float& uMin, float& vMin, float& uMax, float& vMax) const {
-	if (auto sheet = _spriteSheetManager.GetCurrentSpriteSheet()) {
-		sheet->GetUVRect(uMin, vMin, uMax, vMax);
-	}
-	else {
-		Sprite2D::GetUVRect(uMin, vMin, uMax, vMax);
-	}
+	Sprite2D::GetUVRect(uMin, vMin, uMax, vMax);
 }
 
 bool AnimatedSprite2D::IsReversed() {

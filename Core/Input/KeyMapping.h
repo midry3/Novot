@@ -17,7 +17,7 @@ public:
 	_KeyMapping() = default;
 	~_KeyMapping() = default;
 	template <typename... Args>
-	requires (std::same_as<Args, int> && ...)
+	requires (std::convertible_to<Args, int> && ...)
 	void RegisterMapping(const int action, Args... keys) {
 		for (int key : {keys...}) {
 			mapping[action].push_back(key);

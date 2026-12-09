@@ -21,7 +21,7 @@ struct ExpandOutLineShaderBuffer {
 class ExpandOutLineShader : public PixelShader {
 protected:
 	int Load() override {
-		file = "ExpandOutLineShader.cso";
+		file = "Shader\\ExpandOutLineShader.hlsl";
 		return PixelShader::Load();
 	}
 public:

@@ -15,7 +15,7 @@ protected:
 public:
 	TextInput* SetSize(const Vector2D& size);
 
-	[[nodiscard]] const Vector2D& GetRawSize() const override {
+	[[nodiscard]] const Vector2D& _GetRawSize() const override {
 		return _size;
 	}
 };

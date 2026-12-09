@@ -1,7 +1,17 @@
 #pragma once
 #include <cstddef>
+#include <Math/Vector2D.h>
 
 namespace CoreBackend {
+    class Engine {
+    public:
+        static int Init(const char* title, int width, int height);
+        static void Quit();
+        static bool ProcessMessage();
+        static void Present();
+        static void Delay(int milliseconds);
+    };
+
     class Drawing {
     public:
         static void SetAlphaBlend(int alpha);
@@ -16,15 +26,25 @@ namespace CoreBackend {
         static int MeasureText(const char* text, int length, int font, int vertical = 0);
         static int FontLineSpace(int font);
         static int CreateTextFont(const char* name, int size, int thickness);
+        static void RegisterFont(const char* name, const char* path);
 		static int CreateDrawScreen(int width, int height);
 		static bool CaptureDrawScreen(int handle, int width, int height);
 		static int GetCurrentDrawScreen();
         static int GetFrontDrawScreen();
-		static void ClearDrawScreen();
+		static void ClearDrawScreen(int alpha = 255);
 		static void SetDrawScreen(int handle);
 		static void DeleteDrawScreen(int handle);
         static void DeleteFont(int font);
         static unsigned int Color(int red, int green, int blue);
+        static void SetBackgroundColor(int red, int green, int blue);
+        static void DrawLine(int x1, int y1, int x2, int y2, unsigned int color, int thickness);
+        static void DrawFilledPolygon(const Vector2D* points, std::size_t count, unsigned int color);
+        static void DrawPoint(int x, int y, int size, unsigned int color);
+        static void DrawSpriteShader(
+            int x, int y, int cx, int cy,
+            double sx, double sy, double angle,
+            int handle, int trans, int pixelShaderHandle,
+            float uMin, float vMin, float uMax, float vMax, float alpha);
     };
     class Texture {
     public:
@@ -64,6 +84,7 @@ namespace CoreBackend {
         static void Size(int* width, int* height);
         static bool IsWindowed();
         static void SetMode(bool windowed);
+        static bool ProcessMessage();
     };
     class Display {
     public:

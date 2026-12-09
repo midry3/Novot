@@ -17,7 +17,7 @@ struct OutLineShaderBuffer {
 class OutLineShader : public PixelShader {
 protected:
 	int Load() override {
-		file = "OutLineShader.cso";
+		file = "Shader\\OutLineShader.hlsl";
 		return PixelShader::Load();
 	}
 public:

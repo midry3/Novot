@@ -111,12 +111,6 @@
     <ClCompile Include="Core\Collision\RayCast.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="Effekseer\EffekseerAsset.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="Effekseer\EffekseerEmitter.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
     <ClCompile Include="Core\Animation\EasingFunction.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
@@ -443,12 +437,6 @@
     <ClInclude Include="Core\Animation\EasingFunction.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-    <ClInclude Include="Effekseer\EffekseerEmitter.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="Effekseer\EffekseerAsset.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
     <ClInclude Include="Core\Math\Polygon.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
@@ -715,10 +703,14 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="CommonShader\PixelShaderBase.hlsli" />
-  </ItemGroup>
-  <ItemGroup>
-    <FxCompile Include="CommonShader\OutLineShader.hlsl" />
-    <FxCompile Include="CommonShader\ExpandOutLineShader.hlsl" />
+    <None Include="CommonShader\OutLineShader.hlsl">
+      <Filter>リソース ファイル</Filter>
+    </None>
+    <None Include="CommonShader\ExpandOutLineShader.hlsl">
+      <Filter>リソース ファイル</Filter>
+    </None>
+    <None Include="CommonShader\PixelShaderBase.hlsli">
+      <Filter>リソース ファイル</Filter>
+    </None>
   </ItemGroup>
 </Project>

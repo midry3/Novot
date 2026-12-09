@@ -1,17 +1,17 @@
 # Novot プロジェクト概要
 
-Novot は、DxLib を基盤にした Windows 向け C++20 製の 2D ゲームエンジン
+Novot は、SDL3 を基盤にした Windows 向け C++20 製の 2D ゲームエンジン
 ライブラリです。Visual Studio の静的ライブラリとしてビルドされ、ゲーム側
-プロジェクトから `Novot.lib` をリンクして利用する構成です。Effekseer による
-2D エフェクトにも対応しています。
+プロジェクトから `Novot.lib` をリンクして利用する構成です。Effekseer は
+現在の SDL3 バックエンドでは未対応です。DxLib の MV1 3D モデル読み込みも
+未対応です。
 
 ## 実行の流れ
 
-`Novot.cpp` の `_Novot::StartGame()` が DxLib と Effekseer を初期化し、
+`Novot.cpp` の `_Novot::StartGame()` が SDL3 と GPU レンダラーを初期化し、
 ゲーム側の `Setup()` を呼び出してフレームループを開始します。
 
-- `Update()` はデバッガーコマンド、入力、タイマー、ゲーム状態、シーン、
-  Effekseer を更新します。
+- `Update()` は SDL3 入力イベント、タイマー、ゲーム状態、シーンを更新します。
 - `Draw()` は画面を消去し、現在のシーンとエフェクトを描画します。
 - `GameState` により一時停止、フレーム単位の実行、時間倍率を制御できます。
 
@@ -30,25 +30,31 @@ Novot は、DxLib を基盤にした Windows 向け C++20 製の 2D ゲームエ
 
 - **アセット**: `AssetManager` がテクスチャ、スプライトシート、サウンド、
   シェーダーなどをキャッシュし、シーン ID ごとの参照数で解放します。
-- **描画**: `NovotRenderer` が線、ポリゴン、矩形、点を描画し、DxLib の
-  2D 描画を共通化します。
+- **描画**: `NovotRenderer` が線、ポリゴン、矩形、点を SDL3 Renderer で描画します。
 - **衝突**: ポリゴン衝突、衝突レイヤー、マウス衝突、レイキャスト、地形衝突を
   提供します。衝突イベントは `Signal` で通知します。
 - **アニメーション**: `Tween`、`TweenGroup`、イージング、タイマーを
   シーンから生成できます。
 - **入力**: `KeyMapping` にアクション名とキーを登録し、ゲームコードから
   生のキーコードを意識せず入力を確認できます。
-- **デバッグ**: Debug ビルドでは Win32 UI にログ、フレーム時間、CPU/メモリ、
-  シーンツリー、プロパティ、時間制御、アセット状態を表示できます。
+- **デバッグ**: Debug ビルドでは ImGui の SDL3 オーバーレイにログ、フレーム時間、
+  CPU/メモリ、シーンツリー、プロパティ、時間制御、アセット状態を表示できます。
+  F1 で表示を切り替え、オーバーレイ操作中はゲーム入力を抑制します。
 
 ## ビルド環境
 
-必要な外部ライブラリは DxLib と EffekseerForDXLib です。パスは
-`Novot.vcxproj` に設定されています。Developer PowerShell などで次を実行します。
+外部ライブラリは vcpkg manifest (`vcpkg.json`) で管理します。`VCPKG_ROOT` を
+vcpkg チェックアウトに設定し、Developer PowerShell などで次を実行します。
 
 ```powershell
+vcpkg install --triplet x64-windows
 msbuild .\Novot.vcxproj /m /p:Configuration=Debug /p:Platform=x64
 ```
+
+SDL3、SDL3_image、SDL3_ttf、SDL3_mixer、SDL3_shadercross が必要です。
+シェーダーは実行ファイル隣接の `CommonShader` 以下にある HLSL ソースを
+shadercross で実行時コンパイルします。配布時も同じディレクトリ構成で配置してください。
+ゲーム側プロジェクトにも同じ vcpkg 依存関係を設定してください。
 
 現在、テストプロジェクトや Lint 設定はありません。`Novot.slnx` は
 `../Houkou` の兄弟プロジェクトも参照するため、Novot 単体の確認では

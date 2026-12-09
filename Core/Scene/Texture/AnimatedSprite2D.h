@@ -31,7 +31,7 @@ public:
 		spriteSheet->SetReverse(reverse);
 		spriteSheet->Init();
 		_spriteSheetManager.SetCurrentAnimation(_currentAnimation);
-		SetScale(spriteSheet->GetScale());
+		SetScale(spriteSheet->GetScale() * GetScale().Sign());
 		_spriteSheetManager.Play();
 		AnimationChanged(_currentAnimation);
 		return this;

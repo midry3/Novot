@@ -24,7 +24,7 @@ public:
 	static String DefaultFont;
 	unsigned int foregroundColor = CoreBackend::Drawing::Color(255, 255, 255);
 
-	const Vector2D& GetRawSize() const override;
+	const Vector2D& _GetRawSize() const override;
 
 	TextLabel* UpdateDrawScreen();
 

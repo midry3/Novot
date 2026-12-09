@@ -152,13 +152,7 @@ void Scene::Draw() const {
 	}
 #endif
 	CoreBackend::Drawing::SetNoBlend();
-}
-
-SharedPtr<Scene> Scene::GetChild(int index) const {
-	if (index < 0 || index >= static_cast<int>(_scenes.size())) {
-		return nullptr;
-	}
-	return _scenes[index];
+	CoreBackend::Drawing::SetBrightness(255, 255, 255);
 }
 
 std::vector<std::shared_ptr<Scene>> Scene::GetVisualScenes() const {
@@ -276,6 +270,20 @@ Vector2D Scene::GetSize() const {
 	for (const auto scene : _scenes) {	
 		const auto childSize = scene->GetSize();
 		if (result.x <  childSize.x) {
+			result.x = childSize.x;
+		}
+		if (result.y < childSize.y) {
+			result.y = childSize.y;
+		}
+	}
+	return result;
+}
+
+const Vector2D& Scene::GetRawSize() const {
+	Vector2D result = _GetRawSize();
+	for (const auto scene : _scenes) {
+		const auto childSize = scene->GetRawSize();
+		if (result.x < childSize.x) {
 			result.x = childSize.x;
 		}
 		if (result.y < childSize.y) {

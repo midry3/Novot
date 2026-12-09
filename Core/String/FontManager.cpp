@@ -2,6 +2,7 @@
 #include <gdiplus.h>
 #include <iostream>
 #include <string>
+#include <Backend/Backend.h>
 
 #pragma comment(lib, "gdiplus.lib")
 
@@ -21,7 +22,7 @@ namespace {
             if (fontCollection.AddFontFile(ttfFilePath.c_str()) == Ok) {
                 int numFamilies = 0;
                 numFamilies = fontCollection.GetFamilyCount();
-                if (numFamilies > 0) {
+                if (0 < numFamilies) {
                     FontFamily family;
                     int numFound = 0;
                     fontCollection.GetFamilies(1, &family, &numFound);
@@ -44,8 +45,9 @@ namespace {
 
 void _FontManager::AddFont(const fs::path& font) {
     const auto path = AssetManager.ResolvePath(font);
-    AddFontResourceExA(path.string().c_str(), FR_PRIVATE, NULL);
-	_fontNames.push_back(GetFontFamilyNameFromTTF(path));
+	const auto name = GetFontFamilyNameFromTTF(path);
+	CoreBackend::Drawing::RegisterFont(name.c_str(), path.string().c_str());
+	_fontNames.push_back(name);
 }
 
 std::string _FontManager::GetFont(const int index) const {

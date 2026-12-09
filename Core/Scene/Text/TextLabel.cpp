@@ -95,7 +95,7 @@ void  TextLabel::_Draw() const {
 		screen = CoreBackend::Drawing::GetCurrentDrawScreen();
 
 		CoreBackend::Drawing::SetDrawScreen(_screenHandle);
-		CoreBackend::Drawing::ClearDrawScreen();
+		CoreBackend::Drawing::ClearDrawScreen(0);
 	}
 
 	int lineSpacing = CoreBackend::Drawing::FontLineSpace(_fontHandle);
@@ -152,7 +152,7 @@ void TextLabel::_Release() {
 	}
 }
 
-const Vector2D& TextLabel::GetRawSize() const {
+const Vector2D& TextLabel::_GetRawSize() const {
 	if (not (_height < 0)) {
 		const int measuredWidth = _text.empty() or _fontHandle == -1
 			? 0

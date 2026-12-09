@@ -8,7 +8,9 @@ protected:
 	std::vector<std::weak_ptr<Scene>> _gridScenes;
 
 	void _Update(float dt) override;
-
+public:
+	GridContainer() = default;
+	~GridContainer() = default;
 	virtual void UpdateCellSize() {
 		if (_size.x == 0 && _size.y == 0) {
 			_cellSize = Vec2D_0;
@@ -25,10 +27,8 @@ protected:
 			_cellSize = Vector2D(_size.x / _matrixSize.x, _size.y / _matrixSize.y);
 		}
 	}
-public:
-	GridContainer() = default;
-	~GridContainer() = default;
 	Vector2D GetPositionAt(size_t index) const;
+	Vector2D GetRealPositionAt(size_t index) const;
 	GridContainer* SetMatrixSize(const Vector2D& size) {
 		_matrixSize = size;
 		UpdateCellSize();

@@ -1,0 +1,38 @@
+{
+  "name": "novot-engine",
+  "version-string": "0.1.0",
+  "builtin-baseline": "7281d8d64321f945f296e696d8561f68c8186c67",
+  "dependencies": [
+    "sdl3",
+    {
+      "name": "sdl3-image",
+      "features": [
+        "jpeg",
+        "png"
+      ]
+    },
+    {
+      "name": "sdl3-mixer",
+      "features": [
+        "libvorbis",
+        "mpg123"
+      ]
+    },
+    {
+      "name": "sdl3-shadercross"
+    },
+    {
+      "name": "sdl3-ttf",
+      "features": [
+        "harfbuzz"
+      ]
+    },
+    {
+      "name": "imgui",
+      "features": [
+        "sdl3-binding",
+        "sdl3-renderer-binding"
+      ]
+    }
+  ]
+}

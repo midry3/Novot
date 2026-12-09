@@ -1,38 +1,18 @@
 #include "Novot.h"
-#include <DxLib.h>
 #include "NovotCore.h"
 #include <SceneManager.h>
 #include "Core/Timer.h"
 #include <Mouse/Mouse.h>
 #include <chrono>
-#include <EffekseerForDXLib.h>
 #include <Graphic/2D.h>
 #include <Backend/Backend.h>
 
 namespace Novot {
 	int Init() {
-		SetUseDirect3DVersion(DX_DIRECT3D_11);
-		ChangeWindowMode(TRUE);
-		SetDrawScreen(DX_SCREEN_BACK);
-		SetAlwaysRunFlag(TRUE);
-		SetChangeScreenModeGraphicsSystemResetFlag(FALSE);
-		SetFullScreenResolutionMode(DX_FSRESOLUTIONMODE_BORDERLESS_WINDOW);
-		SetFullScreenScalingMode(DX_FSSCALINGMODE_NEAREST);
 		auto wsize = PropertyManager.GetSettingWindowSize();
-		SetGraphMode(wsize.x, wsize.y, 32);
-		SetWindowSize(wsize.x, wsize.y);
-		SetWindowSizeChangeEnableFlag(FALSE);
-		SetUseZBuffer3D(TRUE);
-		SetWriteZBuffer3D(TRUE);
-		SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8);
-		if (DxLib_Init() == -1) return -1;
-		if (Effekseer_Init(8000) == -1) {
-			DxLib_End();
+		if (CoreBackend::Engine::Init("Novot", static_cast<int>(wsize.x), static_cast<int>(wsize.y)) != 0) {
 			return -1;
 		}
-
-		Effekseer_SetGraphicsDeviceLostCallbackFunctions();
-		Effekseer_Set2DSetting(wsize.x, wsize.y);
 
 		SceneManager.Init();
 
@@ -49,13 +29,12 @@ namespace Novot {
 
 	void End() {
 		for (const auto screen : _screenPixelShaderScreens) {
-			DeleteGraph(screen);
+			CoreBackend::Texture::Release(screen);
 		}
 		_screenPixelShaderScreens.clear();
 		_screenPixelShaders.clear();
 		ClearScreenShake();
-		Effkseer_End();
-		DxLib_End();
+		CoreBackend::Engine::Quit();
 	}
 
 	void Update(float dt) {
@@ -65,8 +44,15 @@ namespace Novot {
 		KeyInput.Update();
 		TimerManager.Update(dt);
 
+		if (KeyInput.IsKeyJustPressed(SDL_SCANCODE_F11)) {
+			PropertyManager.SwitchWindowMode();
+		}
+		else if (KeyInput.IsKeyJustPressed(SDL_SCANCODE_ESCAPE)) {
+			PropertyManager.ToWindowed();
+		}
+
 		const float unscaledDt = dt;
-		bool shouldUpdate = !GameState.IsPaused();
+		bool shouldUpdate = not GameState.IsPaused();
 		if (GameState.IsStepFrameRequested()) {
 			shouldUpdate = true;
 			GameState.ConsumeStepFrameRequest();
@@ -82,7 +68,6 @@ namespace Novot {
 		if (shouldUpdate) {
 			Mouse.UpdateMouseEvent();
 			SceneManager.Update(dt, unscaledDt);
-			UpdateEffekseer2D(dt);
 
 			for (const auto& effect : _screenPixelShaders) {
 				if (effect.constantBufferHandle != -1) {
@@ -93,15 +78,17 @@ namespace Novot {
 	}
 
 	bool Draw() {
-		if (ClearDrawScreen() != 0) {
-			return false;
-		}
+		CoreBackend::Drawing::ClearDrawScreen();
 		SceneManager.Draw();
 		return true;
 	}
 
 	void SetBackgroundColor(const Vector3D& color) {
-		DxLib::SetBackgroundColor(static_cast<int>(color.x), static_cast<int>(color.y), static_cast<int>(color.z));
+		CoreBackend::Drawing::SetBackgroundColor(
+			static_cast<int>(color.x),
+			static_cast<int>(color.y),
+			static_cast<int>(color.z)
+		);
 	}
 
 	void SetScreenMaterial(const std::shared_ptr<MV1>& material) {
@@ -159,64 +146,78 @@ namespace Novot {
 	}
 
 	int StartGame() {
-		Init();
+		if (Init() != 0) {
+			return -1;
+		}
 
 		const float iframe = PropertyManager.GetFrameInterval();
 		const Vector2D wsize = PropertyManager.GetSettingWindowSize();
-		const int screen = MakeScreen(wsize.x, wsize.y);
+		const int screen = CoreBackend::Drawing::CreateDrawScreen(
+			static_cast<int>(wsize.x),
+			static_cast<int>(wsize.y)
+		);
+		if (screen < 0) {
+			End();
+			return -1;
+		}
 
 		float dt = iframe;
-		int prevTime = GetNowCount();
+		int prevTime = CoreBackend::Clock::Now();
 		int currentTime;
 
-		while (ProcessMessage() == 0) {
-			Effekseer_Sync3DSetting();
-			currentTime = GetNowCount();
+		while (CoreBackend::Window::ProcessMessage()) {
+			currentTime = CoreBackend::Clock::Now();
 			dt += (currentTime - prevTime);
 			prevTime = currentTime;
 			if (dt < iframe) {
-				WaitTimer(iframe - dt);
+				CoreBackend::Engine::Delay(static_cast<int>(iframe - dt));
 				dt = iframe;
 			}
 
 			// 更新======
 #if defined(_DEBUG) and not defined(_NOVOT_NO_DEBUGGER)
-			auto t0 = std::chrono::high_resolution_clock::now();
+			const auto t0 = std::chrono::high_resolution_clock::now();
 #endif
 			Update(dt / 1000.0f);
 #if defined(_DEBUG) and not defined(_NOVOT_NO_DEBUGGER)
-			auto t1 = std::chrono::high_resolution_clock::now();
+			const auto t1 = std::chrono::high_resolution_clock::now();
 #endif
 			// ======
 
 			// 描画======
-			SetDrawScreen(screen);
+			CoreBackend::Drawing::SetDrawScreen(screen);
 			if (not Draw()) {
 				break;
 			}
-			SetDrawScreen(DX_SCREEN_BACK);
-			if (ClearDrawScreen() != 0) {
-				break;
-			}
+			CoreBackend::Drawing::SetDrawScreen(0);
+			CoreBackend::Drawing::ClearDrawScreen();
 			const int shakeX = static_cast<int>(_screenShakeOffset.x);
 			const int shakeY = static_cast<int>(_screenShakeOffset.y);
 			if (not _screenPixelShaders.empty()) {
 				while (_screenPixelShaderScreens.size() + 1 < _screenPixelShaders.size()) {
-					_screenPixelShaderScreens.push_back(MakeScreen(wsize.x, wsize.y));
+					const int shaderScreen = CoreBackend::Drawing::CreateDrawScreen(
+						static_cast<int>(wsize.x),
+						static_cast<int>(wsize.y)
+					);
+					if (shaderScreen < 0) {
+						CoreBackend::Drawing::DeleteDrawScreen(screen);
+						End();
+						return -1;
+					}
+					_screenPixelShaderScreens.push_back(shaderScreen);
 				}
 				int source = screen;
 				for (size_t index = 0; index < _screenPixelShaders.size(); ++index) {
 					const bool isLast = index + 1 == _screenPixelShaders.size();
 					const int destination = isLast
-						? DX_SCREEN_BACK
+						? 0
 						: _screenPixelShaderScreens[index];
-					SetDrawScreen(destination);
-					ClearDrawScreen();
+					CoreBackend::Drawing::SetDrawScreen(destination);
+					CoreBackend::Drawing::ClearDrawScreen();
 					const auto& effect = _screenPixelShaders[index];
-					if (effect.constantBufferHandle != -1) {
-						SetShaderConstantBuffer(
+					if (effect.constantBufferHandle not_eq -1) {
+						CoreBackend::Shader::SetConstantBuffer(
 							effect.constantBufferHandle,
-							DX_SHADERTYPE_PIXEL,
 							effect.constantBufferSlot
 						);
 					}
@@ -231,18 +232,24 @@ namespace Novot {
 				}
 			}
 			else {
-				DrawExtendGraph(
-					shakeX,
-					shakeY,
-					wsize.x + shakeX,
-					wsize.y + shakeY,
+				int screenWidth = 0;
+				int screenHeight = 0;
+				CoreBackend::Texture::Size(screen, &screenWidth, &screenHeight);
+				CoreBackend::Drawing::DrawSprite(
+					shakeX + screenWidth / 2,
+					shakeY + screenHeight / 2,
+					screenWidth / 2,
+					screenHeight / 2,
+					1.0,
+					1.0,
+					0.0,
 					screen,
-					TRUE
+					1
 				);
 			}
 
 #if defined(_DEBUG) and not defined(_NOVOT_NO_DEBUGGER)
-			auto t2 = std::chrono::high_resolution_clock::now();
+			const auto t2 = std::chrono::high_resolution_clock::now();
 
 			double updateMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
 			double drawMs = std::chrono::duration<double, std::milli>(t2 - t1).count();
@@ -251,7 +258,7 @@ namespace Novot {
 				DebuggerWriteLine("[WARN] Frame spike detected: " + std::to_string(updateMs + drawMs) + " ms");
 			}
 #endif
-			ScreenFlip();
+			CoreBackend::Engine::Present();
 			// ======
 
 #if defined(_DEBUG) and not defined(_NOVOT_NO_DEBUGGER)
@@ -260,6 +267,7 @@ namespace Novot {
 			dt = 0.0f;
 		}
 
+		CoreBackend::Drawing::DeleteDrawScreen(screen);
 		End();
 		return 0;
 	}
